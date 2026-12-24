@@ -1547,12 +1547,12 @@
       },
       "wrongReason": "把方框这一位直接当作四舍五入要看的数字。",
       "correctAnswer": {
-        "text": "按最末标明的十万位取近似数，最小填 0。"
+        "text": "按题面近似值取到十万位，最小填 0；若另有精确到万位的要求，最小填 5。"
       },
-      "correctPrinciple": "1 million and 100 thousand＝1100000；取近似数到十万位时看万位，万位已经是9。1090028 至1099028 都舍入为1100000。",
+      "correctPrinciple": "1 million and 100 thousand＝1,100,000。到十万位要看原数的万位，万位已经是9，方框填0到9都能得到该近似值。若到万位，则看千位（方框所在位），至少填5才会进到1,100,000。",
       "summary": "把方框这一位直接当作四舍五入要看的数字。",
       "avoidTip": "先确定取近似数到哪一位，再找它右边紧邻的数位。",
-      "sourceNote": "",
+      "sourceNote": "原题给出了近似结果，未写明取近似数的精度。",
       "diagram": "",
       "cleanImages": [],
       "relatedExercises": [
