@@ -49,8 +49,9 @@ class OnlineBook {
   }
 
   async read() {
-    // 缓存隔离确保读到主分支最近的题库，免等网页代码重新构建。
-    const url = `https://raw.githubusercontent.com/${this.#repository}/main/book.json?t=${Date.now()}`;
+    // 读取和公开页面同源发布的题库，避免其他域名的缓存与跨域限制。
+    const url = new URL('book.json',location.href);
+    url.searchParams.set('t',Date.now());
     const response = await fetch(url,{cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(9000)});
     if (!response.ok) throw new Error('暂时无法同步题库。');
     return response.json();
