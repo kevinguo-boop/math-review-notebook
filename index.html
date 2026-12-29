@@ -29,6 +29,13 @@
   @media(max-width:360px){.brand span:last-child{display:none}.intro p{max-width:175px}}
   @media screen and (max-width:520px){.solid-shapes{grid-template-columns:repeat(2,minmax(0,1fr))}.solid-shapes svg{height:89px}}
   @media screen and (max-width:670px){.question-list{max-height:190px}.topic-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.topic-group h3{grid-column:1/-1}.topic-group .list-item+.list-item{margin:0}}
+  .subjects{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+  .subject-choice{min-width:96px;min-height:44px;display:inline-flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 13px;border:1px solid var(--line);border-radius:9px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+  .subject-choice:hover{border-color:var(--green)}
+  .subject-choice[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+  .subject-count{font-size:12px;opacity:.85;font-variant-numeric:tabular-nums;font-weight:550}
+  .subject-empty{padding:28px 24px}.subject-empty h2{margin:0 0 6px;color:var(--ink);font-size:19px}
+  @media(max-width:520px){.subjects{gap:6px}.subject-choice{flex:1 1 28%;min-width:0;gap:6px;padding-inline:9px}.subject-empty{padding:22px 16px}}
   @page{size:A4;margin:14mm}
   @media print{
     :root,body{background:#fff;color:#171c18;font-size:10.5pt;print-color-adjust:exact;-webkit-print-color-adjust:exact}
@@ -51,13 +58,13 @@
       <div><h1>我的错题集</h1><p>先独立重做，再核对答案和解题思路。</p></div>
       <button class="button primary" type="button" data-action="add" hidden><span data-icon="plus"></span>录入错题</button>
     </div>
+    <nav id="subjects" class="subjects" aria-label="学科"></nav>
     <div class="layout">
       <aside class="surface sidebar" aria-label="错题列表">
         <div class="sidebar-head"><h2>题目目录</h2><span id="count" aria-live="polite"></span></div>
         <label class="field" style="margin-inline:3px">板块<select id="section-filter" aria-label="筛选板块"></select></label>
         <label class="search"><span data-icon="search"></span><input id="search" type="search" aria-label="搜索错题" placeholder="搜索题目、知识点"></label>
         <details class="filter-toggle"><summary>筛选</summary><div class="filters">
-          <label>学科<select id="subject-filter"></select></label>
           <label>知识点<select id="tag-filter"></select></label>
           <label>难度<select id="difficulty-filter"><option value="">全部</option><option value="1">1 星</option><option value="2">2 星</option><option value="3">3 星</option><option value="4">4 星</option><option value="5">5 星</option></select></label>
           <label>日期<input id="date-filter" type="date"></label>
@@ -113,8 +120,8 @@
     <div class="dialog-body">
       <div class="grid-fields">
         <label class="field span-two">题目名称<input name="title" required maxlength="100" placeholder="例如：三角尺夹角"></label>
-        <label class="field">学科<input name="subject" required maxlength="25" value="数学"></label>
-        <label class="field">板块<input name="section" list="section-names" maxlength="30" placeholder="例如：线与角"></label><datalist id="section-names"></datalist>
+        <label class="field">学科<input name="subject" list="subject-names" required maxlength="25" value="数学"></label><datalist id="subject-names"></datalist>
+        <label class="field">板块<input name="section" list="section-names" maxlength="30"></label><datalist id="section-names"></datalist>
         <label class="field">年级<input name="grade" maxlength="25" placeholder="例如：四年级"></label>
         <label class="field">错题日期<input name="date" type="date"></label>
         <label class="field">难度<select name="difficulty"><option value="1">1 星</option><option value="2">2 星</option><option value="3">3 星</option><option value="4">4 星</option><option value="5">5 星</option></select></label>
@@ -132,8 +139,8 @@
           <label class="field">原作答情况<select name="reviewKind"><option value="wrong">答案错误</option><option value="work">答案正确，缺少说明</option><option value="unclear">原作答待核对</option></select></label>
           <label class="field span-all">原作答<textarea name="wrongAnswer" rows="2"></textarea></label>
           <label class="field span-all">错因或批注说明<textarea name="wrongReason" rows="2"></textarea></label>
-          <label class="field span-all">正确答案<textarea name="correctAnswer" rows="2"></textarea></label>
-          <label class="field span-all">正确原理<textarea name="correctPrinciple" rows="3"></textarea></label>
+          <label class="field span-all"><span id="editor-answer-label">正确答案</span><textarea name="correctAnswer" rows="2"></textarea></label>
+          <label class="field span-all"><span id="editor-explanation-label">正确原理</span><textarea name="correctPrinciple" rows="3"></textarea></label>
           <label class="field span-all">错因总结<input name="summary"></label>
           <label class="field span-all">防错提示<textarea name="avoidTip" rows="2"></textarea></label>
         </div>
@@ -243,6 +250,11 @@ const link = value => {
   catch { return ''; }
 };
 const sections = ['数与位值','四则运算与分数','数量关系与应用','度量与单位','方向与位置','线与角','平面图形','立体图形','读图与推理'];
+const subjectSections = new Map([
+  ['数学',sections],
+  ['语文',['拼音与字词','句子与语言运用','古诗文','现代文阅读','习作与表达']]
+]);
+let activeSubject = '';
 const masteryChoices = {mastered:'完全明白',retry:'又做错一次',unclear:'还是不明白'};
 const stars = n => `<span class="stars" title="难度 ${n} 星" aria-label="难度 ${n} 星"><span aria-hidden="true">${'★'.repeat(n)}<span class="faint">${'☆'.repeat(5-n)}</span></span></span>`;
 const fields = ['title','subject','section','grade','date','source','sourceNote','heading','questionText','afterDiagram','wrongReason','correctPrinciple','summary','avoidTip'];
@@ -396,9 +408,10 @@ function answerPanels(question, printable) {
   const explanation = (title,contents) => contents ? `<h4>${title}</h4>${rich(contents)}` : '';
   const scans = printable || !question.originalImages.length ? '' : `<details class="original-scan"><summary>查看带批注的原始照片</summary>${photoGrid(question.originalImages,'原始试卷照片')}</details>`;
   const original = (answer(wrongAnswer,'原作答图') || '<p>还未录入原作答。</p>') + explanation(reasonTitle,question.wrongReason) + scans;
-  const correct = (answer(correctAnswer,'正确答案图') || '<p>还未录入正确答案。</p>') + explanation('正确原理',question.correctPrinciple);
+  const answerTitle = question.subject === '语文' ? '参考答案' : '正确答案';
+  const correct = (answer(correctAnswer,answerTitle+'图') || `<p>还未录入${answerTitle}。</p>`) + explanation(question.subject === '语文' ? '答题依据与解析' : '正确原理',question.correctPrinciple);
   const tip = rich(question.summary) + explanation('下次这样做',question.avoidTip);
-  return `<div class="answer-panels">${panel('wrong',reviewKind === 'wrong' ? 'wrong' : 'review',originalTitle,original)}${panel('correct','correct','正确答案',correct)}${panel('tip','tip','错因总结与防错提示',tip || '<p>还未录入防错提示。</p>')}</div>`;
+  return `<div class="answer-panels">${panel('wrong',reviewKind === 'wrong' ? 'wrong' : 'review',originalTitle,original)}${panel('correct','correct',answerTitle,correct)}${panel('tip','tip','错因总结与防错提示',tip || '<p>还未录入防错提示。</p>')}</div>`;
 }
 function exercises(question, options = {}) {
   const {printable = false, full = false} = options;
@@ -413,14 +426,16 @@ function exercises(question, options = {}) {
 function practice(question) {
   return `<details class="surface practice"><summary>${icon('practice')}巩固练习<span class="tail">${question.relatedExercises.length ? `${question.relatedExercises.length} 道` : ''}${icon('chevron')}</span></summary>
     <div class="exercise-list">${exercises(question) || '<p class="empty">录入或编辑题目时，可以附上同类练习及出处。</p>'}</div>
-    <div class="source-links"><a href="https://cemc.uwaterloo.ca/resources/past-contests" target="_blank" rel="noopener noreferrer">滑铁卢大学 CEMC 历年真题</a><a href="https://tea.texas.gov/data-reports/staar/staar-released-test-questions" target="_blank" rel="noopener noreferrer">得州教育局 STAAR 公开题</a></div>
+    ${question.subject === '数学' ? '<div class="source-links"><a href="https://cemc.uwaterloo.ca/resources/past-contests" target="_blank" rel="noopener noreferrer">滑铁卢大学 CEMC 历年真题</a><a href="https://tea.texas.gov/data-reports/staar/staar-released-test-questions" target="_blank" rel="noopener noreferrer">得州教育局 STAAR 公开题</a></div>' : ''}
   </details>`;
 }
+const subjectNames = () => [...new Set([...subjectSections.keys(),...catalog.map(q=>q.subject)])];
+const subjectCatalog = () => activeSubject ? catalog.filter(q=>q.subject === activeSubject) : catalog;
+
 function matching() {
   const query = $('search').value.trim().toLowerCase();
-  return catalog.filter(q => (!query || [q.title,q.subject,q.section,q.questionText,q.afterDiagram,q.source,...q.tags].join(' ').toLowerCase().includes(query)) &&
+  return subjectCatalog().filter(q => (!query || [q.title,q.subject,q.section,q.questionText,q.afterDiagram,q.source,...q.tags].join(' ').toLowerCase().includes(query)) &&
     (!$('section-filter').value || q.section === $('section-filter').value) &&
-    (!$('subject-filter').value || q.subject === $('subject-filter').value) &&
     (!$('tag-filter').value || q.tags.includes($('tag-filter').value)) &&
     (!$('difficulty-filter').value || q.difficulty === Number($('difficulty-filter').value)) &&
     (!$('date-filter').value || q.date === $('date-filter').value) && (!$('favorite-filter').checked || starredOnScreen(q)) &&
@@ -432,10 +447,15 @@ function setOptions(input,values) {
   if (Array.from(input.options).some(option => option.value === before)) input.value = before;
 }
 function refreshFilters() {
-  setOptions($('subject-filter'),catalog.map(q => q.subject));
-  setOptions($('tag-filter'),catalog.flatMap(q => q.tags));
-  setOptions($('section-filter'),catalog.map(q => q.section));
-  $('section-names').replaceChildren(...[...new Set([...sections,...catalog.map(q => q.section)])].map(section => new Option(section)));
+  const names = subjectNames();
+  if (activeSubject && !names.includes(activeSubject)) activeSubject = '';
+  const scoped = subjectCatalog();
+  setOptions($('tag-filter'),scoped.flatMap(q => q.tags));
+  setOptions($('section-filter'),scoped.map(q => q.section));
+  $('subjects').innerHTML = ['',...names].map(name => {
+    const count = name ? catalog.filter(q=>q.subject === name).length : catalog.length;
+    return `<button type="button" class="subject-choice" data-subject="${html(name)}" aria-pressed="${name === activeSubject}">${html(name || '全部')}<span class="subject-count">${count} 题</span></button>`;
+  }).join('');
 }
 function renderList() {
   const list = matching();
@@ -444,18 +464,27 @@ function renderList() {
   const thumbnails = {solids:'cube',angles:'angle',pyramids:'pyramid'};
   const button = q => `<button type="button" class="list-item" data-question="${html(q.id)}" aria-current="${q.id === activeId}">
     <span class="thumb">${q.cleanImages.length ? `<img loading="lazy" src="${q.cleanImages[0]}" alt="">` : icon(thumbnails[q.diagram] || 'image')}</span><span class="list-copy"><strong>${html(q.title)}</strong><small>${stars(q.difficulty)} ${html(q.tags[0] || q.subject)}</small></span>${displayedMastery(q) ? `<span class="list-status ${displayedMastery(q)}" title="${masteryChoices[displayedMastery(q)]}" aria-label="${masteryChoices[displayedMastery(q)]}"></span>` : ''}${starredOnScreen(q) ? `<span class="list-star" aria-label="已收藏">${icon('star')}</span>` : ''}</button>`;
-  const ordered = [...new Set([...sections,...list.map(q => q.section)])];
+  const listedSubjects = subjectNames().filter(name=>list.some(q=>q.subject === name));
   const nav = $('question-list');
   const scroll = nav.scrollTop;
-  nav.innerHTML = ordered.map(section => {
-    const group = list.filter(q => q.section === section);
-    return group.length ? `<section class="topic-group"><h3>${html(section)}</h3>${group.map(button).join('')}</section>` : '';
-  }).join('') || `<p class="empty">${catalog.length ? '没有符合筛选条件的题目。' : '还没有题目。点击「录入错题」开始整理。'}</p>`;
+  nav.innerHTML = listedSubjects.map(subject => {
+    const items = list.filter(q=>q.subject === subject);
+    const ordered = [...new Set([...(subjectSections.get(subject) || []),...items.map(q=>q.section)])];
+    return ordered.map(section=>{
+      const group = items.filter(q=>q.section === section);
+      const title = listedSubjects.length > 1 ? `${subject} · ${section}` : section;
+      return group.length ? `<section class="topic-group"><h3>${html(title)}</h3>${group.map(button).join('')}</section>` : '';
+    }).join('');
+  }).join('') || `<p class="empty">${subjectCatalog().length ? '没有符合筛选条件的题目。' : `暂无${html(activeSubject)}错题。`}</p>`;
   nav.scrollTop = scroll;
 }
 function renderDetail() {
   const question = catalog.find(q => q.id === activeId);
-  if (!question) { $('detail').innerHTML = '<div class="surface empty">从目录选择一道题开始重做，或录入新题。</div>'; return; }
+  if (!question) {
+    const emptySubject = !subjectCatalog().length;
+    $('detail').innerHTML = `<div class="surface empty subject-empty"><h2>${emptySubject && activeSubject ? `${html(activeSubject)}错题` : '题目详情'}</h2><p>${emptySubject ? '暂无收录。' : '调整筛选条件，或从目录选择一道题重做。'}</p></div>`;
+    return;
+  }
   const {subject,grade,tags,date,title,source,starred,reviewKind} = question;
   const wrongButton = reviewKind === 'wrong' ? '看错误答案' : '看原作答';
   const answerButton = (key,label) => `<button type="button" class="button" data-answer="${key}" aria-controls="panel-${key}" aria-expanded="false">${html(label)}${icon('chevron')}</button>`;
@@ -464,7 +493,7 @@ function renderDetail() {
     <div class="row question-actions"><button type="button" class="button square" data-action="star" aria-label="收藏题目" title="收藏题目" aria-pressed="${starredOnScreen(question)}">${icon('star')}</button>${backend.unlocked ? `<button type="button" class="button square" data-action="edit" aria-label="编辑题目" title="编辑题目">${icon('edit')}</button>` : ''}</div></header>
     <div class="question-body">${masteryControls(question)}<div class="original-head"><h3>原题</h3><span>${question.diagram ? 'SVG 重绘原图' : question.cleanImages.length ? '原题图' : ''}</span></div>
       ${questionContent(question)}${source ? `<p class="caption">${html(source)}</p>` : ''}
-      <div class="answer-controls">${answerButton('wrong',wrongButton)}${answerButton('correct','看正确答案')}${answerButton('tip','错因与防错')}<button type="button" class="button ghost answer-all" data-action="toggle-answers">全部展开</button></div>
+      <div class="answer-controls">${answerButton('wrong',wrongButton)}${answerButton('correct',subject === '语文' ? '看参考答案' : '看正确答案')}${answerButton('tip','错因与防错')}<button type="button" class="button ghost answer-all" data-action="toggle-answers">全部展开</button></div>
       ${answerPanels(question,false)}
     </div></article>${practice(question)}`;
   renderMath($('detail'));
@@ -475,7 +504,18 @@ function updateFilter() {
   renderList();
   if (before !== activeId) renderDetail();
 }
-for (const id of ['search','section-filter','subject-filter','tag-filter','difficulty-filter','date-filter','favorite-filter','mastery-filter']) $(id).addEventListener('input',() => { $('question-list').scrollTop = 0; updateFilter(); });
+for (const id of ['search','section-filter','tag-filter','difficulty-filter','date-filter','favorite-filter','mastery-filter']) $(id).addEventListener('input',() => { $('question-list').scrollTop = 0; updateFilter(); });
+$('subjects').addEventListener('click',event=>{
+  const button = event.target.closest('[data-subject]');
+  if (!button || button.dataset.subject === activeSubject) return;
+  activeSubject = button.dataset.subject;
+  $('search').value = '';
+  $('section-filter').value = '';
+  $('tag-filter').value = '';
+  $('question-list').scrollTop = 0;
+  renderCatalog();
+  $('subjects').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
+});
 $('question-list').addEventListener('click',event => {
   const button = event.target.closest('[data-question]');
   if (!button) return;
@@ -591,7 +631,8 @@ $('import-file').addEventListener('change',async () => {
   if (saved) toast(`已导入 ${imported.length} 道题。`);
 });
 function clearFilters() {
-  for (const id of ['search','section-filter','subject-filter','tag-filter','difficulty-filter','date-filter','mastery-filter']) $(id).value = '';
+  activeSubject = '';
+  for (const id of ['search','section-filter','tag-filter','difficulty-filter','date-filter','mastery-filter']) $(id).value = '';
   $('favorite-filter').checked = false;
 }
 
@@ -602,15 +643,16 @@ function choosePrint(test) {
   updatePrintButton();
 }
 function openPrint() {
-  if (!catalog.length) { toast('录入题目后即可导出 PDF。'); return; }
-  $('print-list').innerHTML = catalog.map(q => `<label class="check"><input type="checkbox" value="${html(q.id)}">${html(q.title)}</label>`).join('');
+  const candidates = subjectCatalog();
+  if (!candidates.length) { toast('当前学科没有可导出的题目。'); return; }
+  $('print-list').innerHTML = candidates.map(q => `<label class="check"><input type="checkbox" value="${html(q.id)}">${html(q.title)}${activeSubject ? '' : ` · ${html(q.subject)}`}</label>`).join('');
   const selected = new Set(matching().map(q => q.id));
-  choosePrint(id => selected.size === 0 || selected.has(id));
+  choosePrint(id => selected.has(id));
   $('print-dialog').showModal();
 }
 function preparePrint(questions,full,includePractice) {
   $('print-area').innerHTML = `<h1 class="print-title">我的错题集 <small>${full ? '完整版' : '复习版'}</small></h1>` + questions.map((q,i) => `<article class="print-question">
-    <h2>${i+1}. ${html(q.title)}</h2><p class="print-meta">${html([q.section,`难度 ${q.difficulty} 星`,...q.tags,q.source].filter(Boolean).join(' · '))}</p>
+    <h2>${i+1}. ${html(q.title)}</h2><p class="print-meta">${html([q.subject,q.section,`难度 ${q.difficulty} 星`,...q.tags,q.source].filter(Boolean).join(' · '))}</p>
     ${questionContent(q,true)}${full ? answerPanels(q,true) : '<div class="write-space"></div>'}
     ${includePractice && q.relatedExercises.length ? `<section class="print-practice"><h3>巩固练习</h3>${exercises(q,{printable:true,full})}</section>` : ''}</article>`).join('');
   return Promise.allSettled([renderMath($('print-area')),...Array.from($('print-area').querySelectorAll('img'),img => img.decode())]);
@@ -645,12 +687,26 @@ let pendingUploads = 0;
 const form = $('editor-form');
 const field = name => form.elements.namedItem(name);
 const editFields = ['title','subject','section','grade','date','source','questionText','wrongReason','correctPrinciple','summary','avoidTip','difficulty','reviewKind'];
+function updateEditorSubject() {
+  const subject = field('subject').value.trim();
+  const defaults = subjectSections.get(subject) || [];
+  const existing = catalog.filter(q=>q.subject === subject).map(q=>q.section);
+  $('section-names').replaceChildren(...[...new Set([...defaults,...existing])].map(name=>new Option(name)));
+  const chinese = subject === '语文';
+  field('title').placeholder = chinese ? '例如：概括段落大意' : subject === '数学' ? '例如：三角尺夹角' : '填写简短题名';
+  $('editor-answer-label').textContent = chinese ? '参考答案' : '正确答案';
+  $('editor-explanation-label').textContent = chinese ? '答题依据与解析' : '正确原理';
+  field('correctPrinciple').placeholder = chinese ? '可引用原文、标注关键词或说明得分点' : '';
+}
+field('subject').addEventListener('input',updateEditorSubject);
 function openEditor(question) {
   editorGeneration++;
   pendingUploads = 0;
-  draft = structuredClone(question || normalizeQuestion({id:makeId(),difficulty:1}));
+  draft = structuredClone(question || normalizeQuestion({id:makeId(),subject:activeSubject || '数学',difficulty:1}));
   form.reset();
   for (const name of editFields) field(name).value = draft[name];
+  $('subject-names').replaceChildren(...subjectNames().map(name=>new Option(name)));
+  updateEditorSubject();
   field('title').value = question?.title ?? '';
   field('tags').value = draft.tags.join('，');
   field('wrongAnswer').value = draft.wrongAnswer.text;
